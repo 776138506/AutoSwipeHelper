@@ -185,7 +185,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="通知权限"
+                        android:text="后台与自启动"
                         android:textAppearance="?attr/textAppearanceBodyLarge" />
 
                     <com.google.android.material.chip.Chip
@@ -293,7 +293,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="24dp"
-            android:text="v1.2.0"
+            android:text="v1.2.2"
             android:textAppearance="?attr/textAppearanceBodySmall"
             android:textColor="@color/status_stopped" />
 

@@ -58,14 +58,14 @@ class PreferencesManager(context: Context) {
         prefs.edit { putLong(KEY_SWIPE_DELAY, delayMs.coerceIn(0, 3000)) }
     }
 
-    /** 滑动动画持续时间 (ms) */
+    /** 滑动动画持续时间 (ms)，真机验证最低有效值为 75ms */
     fun getSwipeDuration(): Long {
         return prefs.getLong(KEY_SWIPE_DURATION, AppConfig.Defaults.SWIPE_DURATION_MS)
-            .coerceIn(0, 1000)
+            .coerceIn(75, 1000)
     }
 
     fun setSwipeDuration(durationMs: Long) {
-        prefs.edit { putLong(KEY_SWIPE_DURATION, durationMs.coerceIn(0, 1000)) }
+        prefs.edit { putLong(KEY_SWIPE_DURATION, durationMs.coerceIn(75, 1000)) }
     }
 
     /** 两次滑动最小间隔 (ms) */

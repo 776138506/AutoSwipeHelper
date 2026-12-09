@@ -178,7 +178,7 @@
                     android:id="@+id/slider_swipe_duration"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:valueFrom="0"
+                    android:valueFrom="75"
                     android:valueTo="1000"
                     app:labelBehavior="gone" />
                 <com.google.android.material.textfield.TextInputLayout

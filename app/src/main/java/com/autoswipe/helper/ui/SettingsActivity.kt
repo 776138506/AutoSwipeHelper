@@ -107,7 +107,7 @@ class SettingsActivity : AppCompatActivity() {
         bindNumberSetting(
             binding.sliderSwipeDuration, binding.tvSwipeDurationValue,
             binding.inputLayoutSwipeDuration, binding.inputSwipeDuration,
-            preferencesManager.getSwipeDuration(), 0, 1000, "ms",
+            preferencesManager.getSwipeDuration(), 75, 1000, "ms",
         ) { preferencesManager.setSwipeDuration(it) }
         bindNumberSetting(
             binding.sliderMinInterval, binding.tvMinIntervalValue,
