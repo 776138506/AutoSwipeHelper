@@ -1,4 +1,19 @@
-# Project exclude paths
-/.gradle/
-/app/build/
-/app/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/
+# Gradle and Android build outputs
+.gradle/
+app/build/
+build/
+.build-tools/
+
+# Local machine configuration
+local.properties
+.idea/
+.DS_Store
+
+# Signing secrets
+*.keystore
+*.jks
+keystore.properties
+
+# Generated packages and diagnostics
+*.apk
+*.log

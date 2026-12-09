@@ -71,7 +71,7 @@ class GestureController(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val stroke = GestureDescription.StrokeDescription(
                 path,
-                cfg.swipeDelayMs,
+                0L,
                 cfg.swipeDurationMs,
                 false // willContinue = true for smoother gesture
             )
@@ -80,7 +80,7 @@ class GestureController(
             @Suppress("DEPRECATION")
             val stroke = GestureDescription.StrokeDescription(
                 path,
-                cfg.swipeDelayMs,
+                0L,
                 cfg.swipeDurationMs
             )
             gestureBuilder.addStroke(stroke)

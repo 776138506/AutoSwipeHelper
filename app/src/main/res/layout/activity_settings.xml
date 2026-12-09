@@ -8,15 +8,13 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="12dp">
+        android:padding="16dp">
 
-        <!-- 手势设置 -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="12dp"
-            android:text="@string/gesture_settings"
+            android:layout_marginVertical="12dp"
+            android:text="时间参数（连续滑块或自定义毫秒输入）"
             android:textAppearance="?attr/textAppearanceTitleMedium"
             android:textColor="@color/primary" />
 
@@ -26,307 +24,400 @@
             android:layout_marginBottom="12dp"
             app:cardCornerRadius="12dp"
             app:cardElevation="2dp">
-
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="12dp">
-
-                <!-- 上滑延迟 -->
+                android:padding="16dp">
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
-
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="@string/swipe_delay"
+                        android:text="延迟期间页面复核"
                         android:textAppearance="?attr/textAppearanceBodyLarge" />
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/switch_page_review"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="手动滑走或提示消失时取消手势；执行前最终复核始终保留"
+                    android:textAppearance="?attr/textAppearanceBodySmall"
+                    android:textColor="@color/on_surface_variant" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="页面复核间隔 (ms)" />
+                    <TextView
+                        android:id="@+id/tv_page_review_interval_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/primary" />
+                </LinearLayout>
+                <com.google.android.material.slider.Slider
+                    android:id="@+id/slider_page_review_interval"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:valueFrom="0"
+                    android:valueTo="1000"
+                    app:labelBehavior="gone" />
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/input_layout_page_review_interval"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="自定义复核间隔"
+                    app:suffixText="ms">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/input_page_review_interval"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="number"
+                        android:maxLength="4"
+                        android:selectAllOnFocus="true" />
+                </com.google.android.material.textfield.TextInputLayout>
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="0ms 表示不做定期复核，只在执行前最终复核"
+                    android:textAppearance="?attr/textAppearanceBodySmall"
+                    android:textColor="@color/on_surface_variant" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="2dp">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/swipe_delay" />
                     <TextView
                         android:id="@+id/tv_swipe_delay_value"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textAppearance="?attr/textAppearanceBodyMedium"
                         android:textColor="@color/primary" />
                 </LinearLayout>
-
                 <com.google.android.material.slider.Slider
                     android:id="@+id/slider_swipe_delay"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:valueFrom="0"
                     android:valueTo="3000"
-                    android:stepSize="100"
                     app:labelBehavior="gone" />
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/input_layout_swipe_delay"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="自定义上滑延迟"
+                    app:suffixText="ms">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/input_swipe_delay"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="number"
+                        android:maxLength="4"
+                        android:selectAllOnFocus="true" />
+                </com.google.android.material.textfield.TextInputLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- 滑动速度 -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="12dp"
             app:cardCornerRadius="12dp"
             app:cardElevation="2dp">
-
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="12dp">
-
+                android:padding="16dp">
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
                     android:orientation="horizontal">
-
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="@string/swipe_duration"
-                        android:textAppearance="?attr/textAppearanceBodyLarge" />
-
+                        android:text="@string/swipe_duration" />
                     <TextView
                         android:id="@+id/tv_swipe_duration_value"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textAppearance="?attr/textAppearanceBodyMedium"
                         android:textColor="@color/primary" />
                 </LinearLayout>
-
                 <com.google.android.material.slider.Slider
                     android:id="@+id/slider_swipe_duration"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:valueFrom="50"
+                    android:valueFrom="0"
                     android:valueTo="1000"
-                    android:stepSize="50"
                     app:labelBehavior="gone" />
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/input_layout_swipe_duration"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="自定义滑动持续时间"
+                    app:suffixText="ms">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/input_swipe_duration"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="number"
+                        android:maxLength="4"
+                        android:selectAllOnFocus="true" />
+                </com.google.android.material.textfield.TextInputLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- 最小滑动间隔 -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
+            android:layout_marginBottom="20dp"
             app:cardCornerRadius="12dp"
             app:cardElevation="2dp">
-
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="12dp">
-
+                android:padding="16dp">
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
                     android:orientation="horizontal">
-
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="@string/min_swipe_interval"
-                        android:textAppearance="?attr/textAppearanceBodyLarge" />
-
+                        android:text="@string/min_swipe_interval" />
                     <TextView
                         android:id="@+id/tv_min_interval_value"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textAppearance="?attr/textAppearanceBodyMedium"
                         android:textColor="@color/primary" />
                 </LinearLayout>
-
                 <com.google.android.material.slider.Slider
                     android:id="@+id/slider_min_interval"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:valueFrom="500"
-                    android:valueTo="10000"
-                    android:stepSize="500"
+                    android:valueFrom="100"
+                    android:valueTo="1000"
                     app:labelBehavior="gone" />
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/input_layout_min_interval"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="自定义最小滑动间隔"
+                    app:suffixText="ms">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/input_min_interval"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="number"
+                        android:maxLength="5"
+                        android:selectAllOnFocus="true" />
+                </com.google.android.material.textfield.TextInputLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- 检测设置 -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="12dp"
-            android:text="@string/detection_settings"
-            android:textAppearance="?attr/textAppearanceTitleMedium"
-            android:textColor="@color/primary" />
-
-        <!-- 固定广告时长 -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
+            android:layout_marginBottom="20dp"
             app:cardCornerRadius="12dp"
             app:cardElevation="2dp">
-
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="12dp">
-
+                android:padding="16dp">
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
-
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="@string/fixed_ad_duration"
+                        android:text="横屏广告标识连滑"
                         android:textAppearance="?attr/textAppearanceBodyLarge" />
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/switch_landscape_repeat"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="仅横屏使用；竖屏保持关键词识别。广告标识连续两次消失后停止"
+                    android:textAppearance="?attr/textAppearanceBodySmall"
+                    android:textColor="@color/on_surface_variant" />
 
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
                     <TextView
-                        android:id="@+id/tv_ad_duration_value"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="连滑间隔 (ms)" />
+                    <TextView
+                        android:id="@+id/tv_landscape_interval_value"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textAppearance="?attr/textAppearanceBodyMedium"
                         android:textColor="@color/primary" />
                 </LinearLayout>
-
                 <com.google.android.material.slider.Slider
-                    android:id="@+id/slider_ad_duration"
+                    android:id="@+id/slider_landscape_interval"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:valueFrom="3"
-                    android:valueTo="30"
-                    android:stepSize="1"
+                    android:valueFrom="500"
+                    android:valueTo="5000"
                     app:labelBehavior="gone" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- 界面设置 -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="12dp"
-            android:text="@string/ui_settings"
-            android:textAppearance="?attr/textAppearanceTitleMedium"
-            android:textColor="@color/primary" />
-
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            app:cardCornerRadius="12dp"
-            app:cardElevation="2dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="12dp">
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/input_layout_landscape_interval"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="自定义连滑间隔"
+                    app:suffixText="ms">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/input_landscape_interval"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="number"
+                        android:maxLength="4"
+                        android:selectAllOnFocus="true" />
+                </com.google.android.material.textfield.TextInputLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingVertical="8dp">
-
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="@string/floating_window"
-                        android:textAppearance="?attr/textAppearanceBodyLarge" />
-
-                    <com.google.android.material.switchmaterial.SwitchMaterial
-                        android:id="@+id/switch_floating"
+                        android:text="最大滑动次数" />
+                    <TextView
+                        android:id="@+id/tv_landscape_max_attempts_value"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" />
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/primary" />
                 </LinearLayout>
+                <com.google.android.material.slider.Slider
+                    android:id="@+id/slider_landscape_max_attempts"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:valueFrom="1"
+                    android:valueTo="40"
+                    app:labelBehavior="gone" />
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/input_layout_landscape_max_attempts"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="自定义最大次数"
+                    app:suffixText="次">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/input_landscape_max_attempts"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="number"
+                        android:maxLength="2"
+                        android:selectAllOnFocus="true" />
+                </com.google.android.material.textfield.TextInputLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingVertical="8dp">
-
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="@string/notification_enabled"
-                        android:textAppearance="?attr/textAppearanceBodyLarge" />
-
-                    <com.google.android.material.switchmaterial.SwitchMaterial
-                        android:id="@+id/switch_notification"
+                        android:text="最长广告会话 (ms)" />
+                    <TextView
+                        android:id="@+id/tv_landscape_timeout_value"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" />
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/primary" />
                 </LinearLayout>
-
-                <LinearLayout
+                <com.google.android.material.slider.Slider
+                    android:id="@+id/slider_landscape_timeout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingVertical="8dp">
-
-                    <TextView
-                        android:layout_width="0dp"
+                    android:valueFrom="5000"
+                    android:valueTo="60000"
+                    app:labelBehavior="gone" />
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/input_layout_landscape_timeout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="自定义最长会话"
+                    app:suffixText="ms">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/input_landscape_timeout"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/auto_start"
-                        android:textAppearance="?attr/textAppearanceBodyLarge" />
-
-                    <com.google.android.material.switchmaterial.SwitchMaterial
-                        android:id="@+id/switch_auto_start"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" />
-                </LinearLayout>
+                        android:inputType="number"
+                        android:maxLength="5"
+                        android:selectAllOnFocus="true" />
+                </com.google.android.material.textfield.TextInputLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:orientation="horizontal"
-            android:layout_height="wrap_content">
-
-        <!-- 恢复默认 -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_reset_defaults"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="恢复默认设置"
-            android:layout_marginRight="12dp"
-            app:cornerRadius="24dp" />
-
-
-        <!-- 恢复默认 -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_close_exit"
-            style="@style/Widget.Material3.Button"
-            android:layout_width="wrap_content"
-            android:layout_marginLeft="12dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="0.8"
-            android:text="完全关闭并退出"
-            app:cornerRadius="24dp" />
-
+            android:gravity="center"
+            android:orientation="horizontal">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_reset_defaults"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="12dp"
+                android:text="恢复默认设置"
+                app:cornerRadius="24dp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_close_exit"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:text="关闭并退出"
+                app:cornerRadius="24dp" />
         </LinearLayout>
-
     </LinearLayout>
 </ScrollView>

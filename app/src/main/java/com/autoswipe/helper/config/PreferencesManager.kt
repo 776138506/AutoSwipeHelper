@@ -61,19 +61,21 @@ class PreferencesManager(context: Context) {
     /** 滑动动画持续时间 (ms) */
     fun getSwipeDuration(): Long {
         return prefs.getLong(KEY_SWIPE_DURATION, AppConfig.Defaults.SWIPE_DURATION_MS)
+            .coerceIn(0, 1000)
     }
 
     fun setSwipeDuration(durationMs: Long) {
-        prefs.edit { putLong(KEY_SWIPE_DURATION, durationMs.coerceIn(50, 1000)) }
+        prefs.edit { putLong(KEY_SWIPE_DURATION, durationMs.coerceIn(0, 1000)) }
     }
 
     /** 两次滑动最小间隔 (ms) */
     fun getMinSwipeInterval(): Long {
         return prefs.getLong(KEY_MIN_SWIPE_INTERVAL, AppConfig.Defaults.MIN_SWIPE_INTERVAL_MS)
+            .coerceIn(100, 1000)
     }
 
     fun setMinSwipeInterval(intervalMs: Long) {
-        prefs.edit { putLong(KEY_MIN_SWIPE_INTERVAL, intervalMs.coerceIn(500, 10000)) }
+        prefs.edit { putLong(KEY_MIN_SWIPE_INTERVAL, intervalMs.coerceIn(100, 1000)) }
     }
 
     /** 滑动起始位置（屏幕高度比例，0-1） */
@@ -96,7 +98,73 @@ class PreferencesManager(context: Context) {
 
     // ==================== 检测参数 ====================
 
-    /** 固定广告时长（兜底方案，ms） */
+    /** 是否在上滑延迟内定期复核页面 */
+    fun isPageReviewEnabled(): Boolean {
+        return prefs.getBoolean(KEY_PAGE_REVIEW_ENABLED, AppConfig.Defaults.PAGE_REVIEW_ENABLED)
+    }
+
+    fun setPageReviewEnabled(enabled: Boolean) {
+        prefs.edit { putBoolean(KEY_PAGE_REVIEW_ENABLED, enabled) }
+    }
+
+    /** 延迟内页面复核间隔（ms），0 表示只在执行前最终复核 */
+    fun getPageReviewIntervalMs(): Long {
+        return prefs.getLong(KEY_PAGE_REVIEW_INTERVAL_MS, AppConfig.Defaults.PAGE_REVIEW_INTERVAL_MS)
+            .coerceIn(0, 1000)
+    }
+
+    fun setPageReviewIntervalMs(intervalMs: Long) {
+        prefs.edit { putLong(KEY_PAGE_REVIEW_INTERVAL_MS, intervalMs.coerceIn(0, 1000)) }
+    }
+
+    /** 横屏广告标识连滑模式 */
+    fun isLandscapeRepeatEnabled(): Boolean {
+        return prefs.getBoolean(KEY_LANDSCAPE_REPEAT_ENABLED, AppConfig.Defaults.LANDSCAPE_REPEAT_ENABLED)
+    }
+
+    fun setLandscapeRepeatEnabled(enabled: Boolean) {
+        prefs.edit { putBoolean(KEY_LANDSCAPE_REPEAT_ENABLED, enabled) }
+    }
+
+    fun getLandscapeRepeatIntervalMs(): Long {
+        return prefs.getLong(KEY_LANDSCAPE_REPEAT_INTERVAL, AppConfig.Defaults.LANDSCAPE_REPEAT_INTERVAL_MS)
+            .coerceIn(500, 5000)
+    }
+
+    fun setLandscapeRepeatIntervalMs(intervalMs: Long) {
+        prefs.edit { putLong(KEY_LANDSCAPE_REPEAT_INTERVAL, intervalMs.coerceIn(500, 5000)) }
+    }
+
+    fun getLandscapeMaxAttempts(): Int {
+        return prefs.getInt(KEY_LANDSCAPE_MAX_ATTEMPTS, AppConfig.Defaults.LANDSCAPE_MAX_ATTEMPTS)
+            .coerceIn(1, 40)
+    }
+
+    fun setLandscapeMaxAttempts(attempts: Int) {
+        prefs.edit { putInt(KEY_LANDSCAPE_MAX_ATTEMPTS, attempts.coerceIn(1, 40)) }
+    }
+
+    fun getLandscapeSessionTimeoutMs(): Long {
+        return prefs.getLong(KEY_LANDSCAPE_SESSION_TIMEOUT, AppConfig.Defaults.LANDSCAPE_SESSION_TIMEOUT_MS)
+            .coerceIn(5000, 60000)
+    }
+
+    fun setLandscapeSessionTimeoutMs(timeoutMs: Long) {
+        prefs.edit { putLong(KEY_LANDSCAPE_SESSION_TIMEOUT, timeoutMs.coerceIn(5000, 60000)) }
+    }
+
+    /** 旧版稳定时间参数，当前统一延迟模型不再使用 */
+    @Deprecated("Stable waiting has been merged into swipe delay")
+    fun getReadyStableMs(): Long {
+        return prefs.getLong(KEY_READY_STABLE_MS, AppConfig.Defaults.READY_STABLE_MS)
+    }
+
+    @Deprecated("Stable waiting has been merged into swipe delay")
+    fun setReadyStableMs(durationMs: Long) {
+        prefs.edit { putLong(KEY_READY_STABLE_MS, durationMs.coerceIn(0, 5000)) }
+    }
+
+    /** 固定广告时长（旧版兜底参数，当前检测逻辑不再使用） */
     fun getFixedAdDuration(): Long {
         return prefs.getLong(KEY_FIXED_AD_DURATION, AppConfig.Defaults.FIXED_AD_DURATION_MS)
     }
@@ -169,6 +237,13 @@ class PreferencesManager(context: Context) {
         private const val KEY_SWIPE_DELAY = "swipe_delay"
         private const val KEY_SWIPE_DURATION = "swipe_duration"
         private const val KEY_MIN_SWIPE_INTERVAL = "min_swipe_interval"
+        private const val KEY_READY_STABLE_MS = "ready_stable_ms"
+        private const val KEY_PAGE_REVIEW_ENABLED = "page_review_enabled"
+        private const val KEY_PAGE_REVIEW_INTERVAL_MS = "page_review_interval_ms"
+        private const val KEY_LANDSCAPE_REPEAT_ENABLED = "landscape_repeat_enabled"
+        private const val KEY_LANDSCAPE_REPEAT_INTERVAL = "landscape_repeat_interval"
+        private const val KEY_LANDSCAPE_MAX_ATTEMPTS = "landscape_max_attempts"
+        private const val KEY_LANDSCAPE_SESSION_TIMEOUT = "landscape_session_timeout"
         private const val KEY_SWIPE_START_RATIO = "swipe_start_ratio"
         private const val KEY_SWIPE_END_RATIO = "swipe_end_ratio"
         private const val KEY_FIXED_AD_DURATION = "fixed_ad_duration"

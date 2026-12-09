@@ -2,149 +2,211 @@ package com.autoswipe.helper.accessibility
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.os.Handler
+import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
 import com.autoswipe.helper.config.PreferencesManager
 import com.autoswipe.helper.detection.AdDetector
+import com.autoswipe.helper.detection.NodeDetector
 import com.autoswipe.helper.detection.ScreenState
 import com.autoswipe.helper.gesture.GestureController
 import com.autoswipe.helper.util.LogUtil
-import com.autoswipe.helper.util.NotificationHelper
 
-/**
- * 自动上滑无障碍服务
- *
- * 核心功能：
- * - 监听目标 App（红果短剧等）的窗口变化
- * - 检测广告结束状态
- * - 自动执行上滑手势
- *
- * 红果短剧广告特征：
- * - 广告页面底部显示 "上滑继续观看短剧"
- * - 通常有 5-15 秒倒计时
- * - 倒计时结束后可上滑跳过
- */
+/** 竖屏关键词识别 + 横屏广告标识连滑。 */
 class AutoSwipeService : AccessibilityService() {
 
     private lateinit var adDetector: AdDetector
     private lateinit var gestureController: GestureController
     private lateinit var preferencesManager: PreferencesManager
-    private lateinit var notificationHelper: NotificationHelper
+    private lateinit var landscapeAdController: LandscapeAdController
 
-    /** 服务是否启用 */
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val delayedSwipeRunnable = object : Runnable {
+        override fun run() {
+            val method = pendingSwipeMethod ?: return
+            if (!isServiceEnabled || isUserPaused) {
+                cancelDelayedSwipe()
+                return
+            }
+            if (isCurrentAdStillReady("final")) performSwipeNow(method)
+            else {
+                LogUtil.d("Final review cancelled swipe")
+                cancelDelayedSwipe()
+            }
+        }
+    }
+    private val pageReviewRunnable = object : Runnable {
+        override fun run() {
+            if (pendingSwipeMethod == null || !isServiceEnabled || isUserPaused) return
+            if (!isCurrentAdStillReady("periodic")) {
+                reviewMisses++
+                if (reviewMisses >= MAX_REVIEW_MISSES) {
+                    LogUtil.d("Periodic review cancelled swipe after $reviewMisses misses")
+                    cancelDelayedSwipe()
+                } else scheduleNextPageReview()
+                return
+            }
+            reviewMisses = 0
+            scheduleNextPageReview()
+        }
+    }
+
+    private var pendingSwipeMethod: String? = null
+    private var pendingSwipeExecuteAt = 0L
+    private var reviewMisses = 0
     private var isServiceEnabled = false
-
-    /** 用户是否暂停了自动上滑（通过悬浮窗/通知栏） */
     private var isUserPaused = false
-
-    /** 上次执行上滑的时间戳 */
     private var lastSwipeTime = 0L
-
-    /** 执行上滑的次数统计 */
     private var swipeCount = 0
+    private var eventCount = 0
+    private var adDetectedCount = 0
 
     override fun onCreate() {
         super.onCreate()
         instance = this
         preferencesManager = PreferencesManager(this)
-        adDetector = AdDetector(preferencesManager)
+        adDetector = AdDetector()
         gestureController = GestureController(this, preferencesManager)
-        notificationHelper = NotificationHelper(this)
-        LogUtil.d("AutoSwipeService created")
+        landscapeAdController = LandscapeAdController(
+            this,
+            preferencesManager,
+            NodeDetector(),
+        ) { method -> performSwipeNow(method) }
+        isUserPaused = preferencesManager.isPaused()
     }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
-
-        // 配置服务信息
         val info = AccessibilityServiceInfo().apply {
             eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or
-                    AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED or
-                    AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED
+                AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED or
+                AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED
             feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
             flags = AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS or
-                    AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or
-                    AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS
-            notificationTimeout = 100
+                AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or
+                AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS
+            notificationTimeout = 50
         }
         serviceInfo = info
-
+        isUserPaused = preferencesManager.isPaused()
         isServiceEnabled = true
-        notificationHelper.showServiceRunningNotification()
-        LogUtil.d("AutoSwipeService connected")
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (!isServiceEnabled || isUserPaused) return
-
         val eventType = event.eventType
         if (eventType != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED &&
             eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
             eventType != AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED
-        ) {
-            return
-        }
+        ) return
 
         val packageName = event.packageName?.toString() ?: return
         if (!preferencesManager.isTargetApp(packageName)) return
 
-        // 防抖
-        val now = System.currentTimeMillis()
-        if (now - lastSwipeTime < preferencesManager.getMinSwipeInterval()) {
-            return
+        // 横屏完全交给广告标识连滑模式，竖屏继续使用原关键词逻辑。
+        val rootNode = rootInActiveWindow ?: return
+        val landscapeHandled = try {
+            landscapeAdController.onPage(rootNode)
+        } catch (e: Exception) {
+            LogUtil.e("Landscape page handling error", e)
+            false
+        } finally {
+            rootNode.recycle()
         }
+        if (landscapeHandled) return
 
-        checkAndPerformSwipe()
+        // 已存在的延迟任务只由复核取消。视频事件既不取消，也不重置计时。
+        if (pendingSwipeMethod != null) return
+        val now = System.currentTimeMillis()
+        if (now - lastSwipeTime < preferencesManager.getMinSwipeInterval()) return
+        checkAndScheduleSwipe()
     }
 
-    private var eventCount = 0
-    private var adDetectedCount = 0
-
-    private fun checkAndPerformSwipe() {
+    private fun checkAndScheduleSwipe() {
         val rootNode = rootInActiveWindow ?: return
-
-        eventCount++
-
         try {
-            val screenState = adDetector.detect(rootNode)
-
-            // 每 50 次事件打印一次调试信息
-            if (eventCount % 50 == 0) {
-                val debugInfo = adDetector.getDebugInfo(rootNode)
-                LogUtil.d("AutoSwipeService: events=$eventCount, adDetected=$adDetectedCount, debug=$debugInfo")
+            val currentPackage = rootNode.packageName?.toString()
+            if (currentPackage == null || !preferencesManager.isTargetApp(currentPackage)) {
+                cancelDelayedSwipe()
+                return
             }
 
-            when (screenState) {
-                is ScreenState.AdFinished -> {
-                    adDetectedCount++
-                    LogUtil.d("🚀 AutoSwipeService: performing swipe #$adDetectedCount (method=${screenState.method})")
-                    performSwipe(screenState.method.name)
-                }
-                is ScreenState.AdPlaying -> {}
-                is ScreenState.Normal -> {}
-                is ScreenState.Unknown -> {}
+            eventCount++
+            when (val screenState = adDetector.detect(rootNode)) {
+                is ScreenState.AdFinished -> scheduleDelayedSwipe(screenState.method.name)
+                is ScreenState.AdPlaying, is ScreenState.Normal, is ScreenState.Unknown -> Unit
             }
         } catch (e: Exception) {
-            LogUtil.e("checkAndPerformSwipe error", e)
+            cancelDelayedSwipe()
+            LogUtil.e("checkAndScheduleSwipe error", e)
         } finally {
             rootNode.recycle()
         }
     }
 
-    /**
-     * 执行上滑手势
-     */
-    private fun performSwipe(method: String) {
-        lastSwipeTime = System.currentTimeMillis()
+    private fun isCurrentAdStillReady(source: String): Boolean {
+        val rootNode = rootInActiveWindow ?: return false
+        return try {
+            val currentPackage = rootNode.packageName?.toString()
+            val ready = currentPackage != null &&
+                preferencesManager.isTargetApp(currentPackage) &&
+                adDetector.isAdReadyForSwipe(rootNode)
+            if (!ready) {
+                LogUtil.d("Review($source) not ready: package=$currentPackage, debug=${adDetector.getDebugInfo(rootNode)}")
+            }
+            ready
+        } catch (e: Exception) {
+            LogUtil.e("Failed to review page before swipe", e)
+            false
+        } finally {
+            rootNode.recycle()
+        }
+    }
 
+    private fun scheduleDelayedSwipe(method: String) {
+        cancelDelayedSwipe()
+        val delayMs = preferencesManager.getSwipeDelay()
+        if (delayMs <= 0L) {
+            if (isCurrentAdStillReady("immediate")) performSwipeNow(method)
+            return
+        }
+
+        pendingSwipeMethod = method
+        pendingSwipeExecuteAt = System.currentTimeMillis() + delayMs
+        reviewMisses = 0
+        mainHandler.postDelayed(delayedSwipeRunnable, delayMs)
+        scheduleNextPageReview()
+        LogUtil.d("Swipe scheduled in ${delayMs}ms")
+    }
+
+    private fun scheduleNextPageReview() {
+        mainHandler.removeCallbacks(pageReviewRunnable)
+        if (!preferencesManager.isPageReviewEnabled()) return
+        val intervalMs = preferencesManager.getPageReviewIntervalMs()
+        if (intervalMs <= 0L || pendingSwipeMethod == null) return
+
+        val remainingMs = pendingSwipeExecuteAt - System.currentTimeMillis()
+        if (remainingMs <= 0L) return
+        mainHandler.postDelayed(pageReviewRunnable, minOf(intervalMs, remainingMs))
+    }
+
+    private fun cancelDelayedSwipe() {
+        pendingSwipeMethod = null
+        pendingSwipeExecuteAt = 0L
+        reviewMisses = 0
+        mainHandler.removeCallbacks(delayedSwipeRunnable)
+        mainHandler.removeCallbacks(pageReviewRunnable)
+    }
+
+    private fun performSwipeNow(method: String) {
+        cancelDelayedSwipe()
+        adDetectedCount++
+        lastSwipeTime = System.currentTimeMillis()
         gestureController.performSwipeUp { success ->
             if (success) {
                 swipeCount++
+                preferencesManager.incrementSwipeCount()
                 LogUtil.d("Swipe #$swipeCount completed successfully (method: $method)")
-
-                // 更新通知
-                notificationHelper.updateSwipeCount(swipeCount)
-
-                // 重置检测器状态
                 adDetector.reset()
             } else {
                 LogUtil.w("Swipe #${swipeCount + 1} failed or cancelled (method: $method)")
@@ -152,38 +214,25 @@ class AutoSwipeService : AccessibilityService() {
         }
     }
 
-    /**
-     * 暂停自动上滑（用户手动暂停）
-     */
     fun pause() {
         isUserPaused = true
-        notificationHelper.showPausedNotification()
-        LogUtil.d("AutoSwipeService paused by user")
+        preferencesManager.setPaused(true)
+        cancelDelayedSwipe()
+        landscapeAdController.stop()
     }
 
-    /**
-     * 恢复自动上滑
-     */
     fun resume() {
         isUserPaused = false
+        preferencesManager.setPaused(false)
+        cancelDelayedSwipe()
+        landscapeAdController.stop()
         adDetector.reset()
-        notificationHelper.showServiceRunningNotification()
-        LogUtil.d("AutoSwipeService resumed by user")
     }
 
-    /**
-     * 获取服务运行状态
-     */
     fun isRunning(): Boolean = isServiceEnabled && !isUserPaused
 
-    /**
-     * 获取上滑次数
-     */
     fun getSwipeCount(): Int = swipeCount
 
-    /**
-     * 手动触发一次上滑
-     */
     fun manualSwipe(callback: ((Boolean) -> Unit)? = null) {
         gestureController.performSwipeUp { success ->
             if (success) swipeCount++
@@ -193,18 +242,21 @@ class AutoSwipeService : AccessibilityService() {
 
     override fun onInterrupt() {
         isServiceEnabled = false
-        LogUtil.d("AutoSwipeService interrupted")
+        cancelDelayedSwipe()
+        landscapeAdController.stop()
     }
 
     override fun onDestroy() {
-        super.onDestroy()
         isServiceEnabled = false
-        notificationHelper.cancelAll()
-        LogUtil.d("AutoSwipeService destroyed, total swipes: $swipeCount")
+        instance = null
+        cancelDelayedSwipe()
+        landscapeAdController.stop()
+        super.onDestroy()
     }
 
     companion object {
-        /** 全局服务实例（用于外部通信） */
+        private const val MAX_REVIEW_MISSES = 2
+
         @Volatile
         var instance: AutoSwipeService? = null
             private set

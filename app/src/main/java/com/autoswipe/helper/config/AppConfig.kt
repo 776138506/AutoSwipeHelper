@@ -31,7 +31,22 @@ object AppConfig {
         const val SWIPE_DURATION_MS = 200L
 
         /** 默认最小滑动间隔 (ms) */
-        const val MIN_SWIPE_INTERVAL_MS = 3000L
+        const val MIN_SWIPE_INTERVAL_MS = 1000L
+
+        /** 旧版稳定时间默认值，仅为兼容旧配置保留 */
+        const val READY_STABLE_MS = 800L
+
+        /** 默认开启延迟内页面复核 */
+        const val PAGE_REVIEW_ENABLED = true
+
+        /** 默认页面复核间隔 (ms) */
+        const val PAGE_REVIEW_INTERVAL_MS = 100L
+
+        /** 横屏广告标识连滑默认参数 */
+        const val LANDSCAPE_REPEAT_ENABLED = true
+        const val LANDSCAPE_REPEAT_INTERVAL_MS = 1000L
+        const val LANDSCAPE_MAX_ATTEMPTS = 20
+        const val LANDSCAPE_SESSION_TIMEOUT_MS = 40_000L
 
         /** 默认滑动起始位置（屏幕高度比例） */
         const val SWIPE_START_RATIO = 0.90f

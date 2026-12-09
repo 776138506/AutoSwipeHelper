@@ -1,123 +1,109 @@
 package com.autoswipe.helper.detection
 
+import android.graphics.Rect
 import android.view.accessibility.AccessibilityNodeInfo
-import com.autoswipe.helper.accessibility.AccessibilityConfig
 
-/**
- * UI节点树检测器
- *
- * 红果短剧广告特征：
- * - 广告倒计时区域显示数字（如"5"、"4"..."0"）
- * - 底部区域显示"上滑继续观看短剧"
- * - 倒计时结束后文本保持不变，但页面状态改变
- *
- * 核心策略：只要在页面上找到"上滑继续观看短剧"相关文本就判定为广告结束
- */
+/** 收集窗口文字，并提供横屏广告标识检测。 */
 class NodeDetector {
 
-    /**
-     * 检测广告是否已结束
-     */
-    fun detectAdFinished(rootNode: AccessibilityNodeInfo): Boolean {
-        // 收集页面上所有可见文本
-        val allVisibleTexts = collectVisibleTexts(rootNode)
-        val fullPageText = allVisibleTexts.joinToString(" ")
+    fun analyze(rootNode: AccessibilityNodeInfo): AdTextAnalysis {
+        val rootBounds = Rect()
+        rootNode.getBoundsInScreen(rootBounds)
+        val texts = mutableListOf<String>()
+        collectTextsRecursive(rootNode, rootBounds, texts)
+        return AdTextMatcher.analyze(texts)
+    }
 
-        // 红果短剧专属关键词检测
-        for (pattern in AccessibilityConfig.HONGGUO_AD_FINISHED_PATTERNS) {
-            if (fullPageText.contains(pattern)) {
-                return true
-            }
+    fun detectAdFinished(rootNode: AccessibilityNodeInfo): Boolean = analyze(rootNode).isAdFinished
+
+    fun isInAd(rootNode: AccessibilityNodeInfo): Boolean = analyze(rootNode).isInAd
+
+    fun getMatchedTexts(rootNode: AccessibilityNodeInfo): List<String> = analyze(rootNode).matchedTexts
+
+    /** 横屏只要求顶部右侧存在明确的“广告”标识，不依赖倒计时或结束文案。 */
+    fun hasLandscapeAdIndicator(rootNode: AccessibilityNodeInfo): Boolean {
+        val rootBounds = Rect()
+        rootNode.getBoundsInScreen(rootBounds)
+        if (rootBounds.isEmpty || rootBounds.width() <= rootBounds.height()) return false
+        return hasLandscapeAdIndicatorRecursive(rootNode, rootBounds)
+    }
+
+    private fun hasLandscapeAdIndicatorRecursive(
+        node: AccessibilityNodeInfo,
+        rootBounds: Rect,
+    ): Boolean {
+        val candidates = listOfNotNull(node.text?.toString(), node.contentDescription?.toString())
+        for (candidate in candidates) {
+            val text = AdTextMatcher.normalize(candidate)
+            if (text == "广告" && isTopRight(node, rootBounds)) return true
         }
 
-        // 通用广告结束检测
-        for (pattern in AccessibilityConfig.GENERAL_AD_FINISHED_PATTERNS) {
-            if (fullPageText.contains(pattern)) {
-                // 同时需要确认在广告场景中
-                val hasAdIndicator = AccessibilityConfig.AD_LABEL_PATTERNS.any {
-                    fullPageText.contains(it)
-                }
-                if (hasAdIndicator) return true
-
-                // 或者检测到倒计时数字结束（有数字0且附近有滑动提示）
-                val hasCountdownEnd = AccessibilityConfig.COUNTDOWN_END_PATTERNS.any {
-                    fullPageText.contains(it)
-                }
-                if (hasCountdownEnd) return true
+        for (i in 0 until node.childCount) {
+            val child = node.getChild(i) ?: continue
+            try {
+                if (hasLandscapeAdIndicatorRecursive(child, rootBounds)) return true
+            } finally {
+                child.recycle()
             }
         }
-
-        // 倒计时结束检测
-        for (pattern in AccessibilityConfig.COUNTDOWN_END_PATTERNS) {
-            if (fullPageText.contains(pattern)) {
-                return true
-            }
-        }
-
         return false
     }
 
-    /**
-     * 检测当前是否在广告中
-     */
-    fun isInAd(rootNode: AccessibilityNodeInfo): Boolean {
-        val fullPageText = collectVisibleTexts(rootNode).joinToString(" ")
-
-        // 有广告标识
-        val hasAdLabel = AccessibilityConfig.AD_LABEL_PATTERNS.any { fullPageText.contains(it) }
-        if (hasAdLabel) return true
-
-        // 有滑动继续观看提示
-        val hasSwipeHint = (AccessibilityConfig.HONGGUO_AD_FINISHED_PATTERNS +
-                AccessibilityConfig.GENERAL_AD_FINISHED_PATTERNS).any { fullPageText.contains(it) }
-        if (hasSwipeHint) return true
-
-        return false
-    }
-
-    /**
-     * 获取匹配文本（用于调试）
-     */
-    fun getMatchedTexts(rootNode: AccessibilityNodeInfo): List<String> {
-        val fullPageText = collectVisibleTexts(rootNode).joinToString(" ")
-        val allPatterns = AccessibilityConfig.HONGGUO_AD_FINISHED_PATTERNS +
-                AccessibilityConfig.GENERAL_AD_FINISHED_PATTERNS +
-                AccessibilityConfig.COUNTDOWN_END_PATTERNS +
-                AccessibilityConfig.AD_LABEL_PATTERNS
-
-        return allPatterns.filter { fullPageText.contains(it) }
-    }
-
-    /**
-     * 收集页面上所有可见节点的文本
-     */
-    private fun collectVisibleTexts(node: AccessibilityNodeInfo): List<String> {
-        val results = mutableListOf<String>()
-        collectTextsRecursive(node, results)
-        return results
+    private fun isTopRight(node: AccessibilityNodeInfo, rootBounds: Rect): Boolean {
+        val bounds = Rect()
+        node.getBoundsInScreen(bounds)
+        if (bounds.isEmpty) return false
+        val x = (bounds.centerX() - rootBounds.left).toFloat() / rootBounds.width()
+        val y = (bounds.centerY() - rootBounds.top).toFloat() / rootBounds.height()
+        return x >= 0.65f && y <= 0.35f
     }
 
     private fun collectTextsRecursive(
         node: AccessibilityNodeInfo,
-        results: MutableList<String>
+        rootBounds: Rect,
+        results: MutableList<String>,
     ) {
-        // 收集节点的文本
-        val text = node.text?.toString()?.trim()
-        if (!text.isNullOrEmpty() && node.isVisibleToUser) {
-            results.add(text)
+        if (node.isVisibleToUser) {
+            val text = node.text?.toString()?.trim()
+            if (!text.isNullOrEmpty()) addText(node, rootBounds, text, results)
         }
 
-        // 收集内容描述
         val contentDesc = node.contentDescription?.toString()?.trim()
-        if (!contentDesc.isNullOrEmpty()) {
-            results.add(contentDesc)
-        }
+        if (!contentDesc.isNullOrEmpty()) addText(node, rootBounds, contentDesc, results)
 
-        // 递归子节点
         for (i in 0 until node.childCount) {
             val child = node.getChild(i) ?: continue
-            collectTextsRecursive(child, results)
-            child.recycle()
+            try {
+                collectTextsRecursive(child, rootBounds, results)
+            } finally {
+                child.recycle()
+            }
+        }
+    }
+
+    private fun addText(
+        node: AccessibilityNodeInfo,
+        rootBounds: Rect,
+        text: String,
+        results: MutableList<String>,
+    ) {
+        if (!AdTextMatcher.isAdPrompt(text)) {
+            results.add(text)
+            return
+        }
+
+        val bounds = Rect()
+        node.getBoundsInScreen(bounds)
+        if (bounds.isEmpty || rootBounds.isEmpty) {
+            results.add(text)
+            return
+        }
+
+        val xRatio = (bounds.centerX() - rootBounds.left).toFloat() / rootBounds.width()
+        val yRatio = (bounds.centerY() - rootBounds.top).toFloat() / rootBounds.height()
+        val isLandscape = rootBounds.width() > rootBounds.height()
+        if (AdTextMatcher.isPromptPositionValid(isLandscape, xRatio, yRatio)) {
+            results.add(text)
         }
     }
 }

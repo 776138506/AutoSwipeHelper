@@ -1,72 +1,60 @@
 package com.autoswipe.helper.detection
 
 import android.view.accessibility.AccessibilityNodeInfo
-import com.autoswipe.helper.config.PreferencesManager
 import com.autoswipe.helper.util.LogUtil
 
-/**
- * 广告检测调度器
- */
-class AdDetector(private val prefs: PreferencesManager) {
+/** 无额外等待的广告状态判断；总上滑延迟由服务统一调度。 */
+class AdDetector {
 
     private val nodeDetector = NodeDetector()
-    private val timerDetector = TimerBasedDetector(
-        defaultAdDurationMs = prefs.getFixedAdDuration()
-    )
-
     private var lastDetectionMethod: DetectionMethod? = null
     private var debugCount = 0
+    private var waitForReadyPromptToDisappear = false
 
     fun detect(rootNode: AccessibilityNodeInfo): ScreenState {
-        // 周期性输出调试信息（每 20 次事件）
         debugCount++
-        val shouldLog = debugCount % 20 == 0
-
-        val inAd = nodeDetector.isInAd(rootNode)
-
-        if (shouldLog && inAd) {
-            val matched = nodeDetector.getMatchedTexts(rootNode)
-            LogUtil.d("AdDetector: inAd=true, matchedTexts=$matched")
+        val analysis = nodeDetector.analyze(rootNode)
+        if (debugCount % 20 == 0 && analysis.isInAd) {
+            LogUtil.d("AdDetector: matchedTexts=${analysis.matchedTexts}")
         }
 
-        // 优先级1：UI节点文本检测
-        if (nodeDetector.detectAdFinished(rootNode)) {
-            if (shouldLog || lastDetectionMethod != DetectionMethod.NODE_TEXT) {
-                LogUtil.d("AdDetector: ✅ ad finished (NODE_TEXT), matched=${nodeDetector.getMatchedTexts(rootNode)}")
-            }
+        if (waitForReadyPromptToDisappear) {
+            if (analysis.hasReadyPrompt) return ScreenState.AdPlaying()
+            waitForReadyPromptToDisappear = false
+        }
+
+        if (analysis.hasWaitingPrompt) {
+            lastDetectionMethod = null
+            return ScreenState.AdPlaying()
+        }
+
+        if (analysis.isAdFinished) {
             lastDetectionMethod = DetectionMethod.NODE_TEXT
             return ScreenState.AdFinished(DetectionMethod.NODE_TEXT)
         }
 
-        // 优先级2：在广告中且定时器触发
-        if (inAd) {
-            timerDetector.onAdDetected()
-        }
+        lastDetectionMethod = null
+        return if (analysis.isInAd) ScreenState.AdPlaying() else ScreenState.Normal
+    }
 
-        if (timerDetector.shouldSwipe()) {
-            LogUtil.d("AdDetector: ✅ ad finished (TIMER)")
-            lastDetectionMethod = DetectionMethod.TIMER
-            return ScreenState.AdFinished(DetectionMethod.TIMER)
-        }
-
-        if (inAd) {
-            return ScreenState.AdPlaying(timerDetector.getRemainingSeconds())
-        }
-
-        return ScreenState.Normal
+    /** 延迟内及执行前的无状态复核。 */
+    fun isAdReadyForSwipe(rootNode: AccessibilityNodeInfo): Boolean {
+        return nodeDetector.analyze(rootNode).isAdFinished
     }
 
     fun getDebugInfo(rootNode: AccessibilityNodeInfo): Map<String, Any> {
+        val analysis = nodeDetector.analyze(rootNode)
         return mapOf(
-            "matchedTexts" to nodeDetector.getMatchedTexts(rootNode),
-            "isInAd" to nodeDetector.isInAd(rootNode),
+            "matchedTexts" to analysis.matchedTexts,
+            "isInAd" to analysis.isInAd,
+            "hasWaitingPrompt" to analysis.hasWaitingPrompt,
+            "hasReadyPrompt" to analysis.hasReadyPrompt,
             "lastDetectionMethod" to (lastDetectionMethod?.name ?: "none"),
-            "timerRemaining" to timerDetector.getRemainingSeconds(),
         )
     }
 
     fun reset() {
-        timerDetector.reset()
+        waitForReadyPromptToDisappear = true
         lastDetectionMethod = null
     }
 }

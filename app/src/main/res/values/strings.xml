@@ -23,6 +23,7 @@
     <string name="swipe_duration">滑动速度 (ms)</string>
     <string name="min_swipe_interval">最小滑动间隔 (ms)</string>
     <string name="detection_settings">检测设置</string>
+    <string name="ready_stable_duration">结束提示稳定时间 (ms)</string>
     <string name="detection_sensitivity">检测灵敏度</string>
     <string name="fixed_ad_duration">固定广告时长 (秒)</string>
     <string name="ui_settings">界面设置</string>
